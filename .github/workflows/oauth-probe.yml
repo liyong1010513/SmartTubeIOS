@@ -12,15 +12,15 @@ jobs:
           src=open('SmartTubeIOS/Sources/SmartTubeIOSCore/YouTubeClientCredentials.swift').read()
           fcid=re.search(r'clientId: "([^"]+)"',src).group(1)
           fsec=re.search(r'clientSecret: "([^"]+)"',src).group(1)
-          ua='Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebkit/538.1 (KHTML, like Gecko) SamsungBrowser/1.1 TV Safari/538.1'
+          ua='Mozilla/5.0 (SMART-TV; Linux; Tizen 5.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 Chrome/56.0.2924.0 TV Safari/537.36'
           def get(url):
               req=urllib.request.Request(url,headers={'User-Agent':ua})
               with urllib.request.urlopen(req) as r: return r.read().decode('utf-8','ignore')
           html=get('https://www.youtube.com/tv')
           print('tv html len',len(html))
-          m=re.search(r'"(?:jsUrl|PLAYER_JS_URL)"\s*:\s*"([^"]+\.js)"',html) or re.search(r'"(https?://[^"]*base\.js)"',html)
-          print('js url found',bool(m))
-          js=get(m.group(1).replace('\\/','/')) if m else ''
+          m=re.search(r'id="base-js" src="([^"]+)"',html)
+          print('base-js found',bool(m), m.group(1)[:80] if m else '')
+          js=get(urllib.parse.urljoin('https://www.youtube.com',m.group(1))) if m else ''
           print('js len',len(js))
           pat=r'clientId:"([\w-]+\.apps\.googleusercontent\.com)",[\w:"$]+,clientSecret:"(\w+)"'
           pairs=re.findall(pat,js)
