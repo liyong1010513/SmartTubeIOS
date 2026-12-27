@@ -26,7 +26,7 @@ workflows:
                   url = a['url']
                   print('ARTIFACT_URL', url)
                   exp = int(time.time()) + 604800
-                  pub = req(url + '/public-url', json.dumps({'expiresAt': exp}).encode()); purl = pub['url']; print('PUBLIC_JSON', pub); print('URL_LEN', len(purl)); [print('CHUNK', i//40, purl[i:i+40]) for i in range(0, len(purl), 40)]; exec("for cand in [purl, purl+'/SmartTube.ipa']:
+                  pub = req(url + '/public-url', json.dumps({'expiresAt': exp}).encode()); purl = pub['url']; print('PUBLIC_JSON', pub); print('URL_LEN', len(purl)); [print('CHUNK', i//40, purl[i:i+40]) for i in range(0, len(purl), 40)]; exec(chr(10).join(["for cand in [purl, purl+'/SmartTube.ipa']:", ' try:', "  r=urllib.request.Request(cand,headers={'Range':'bytes=0-3'})", '  resp=urllib.request.urlopen(r)', "  print('VERIFY',cand==purl,resp.status,resp.headers.get('Content-Length'),resp.headers.get('Content-Range'),resp.read(4))", ' except Exception as e:', "  print('VERIFY_FAIL',cand==purl,e)"]))
           PY
       - name: Show Xcode version and schemes
         script: |
