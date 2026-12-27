@@ -1,0 +1,28 @@
+workflows:
+  ios-unsigned-ipa:
+    name: iOS unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest
+    scripts:
+      - name: Show Xcode version and schemes
+        script: |
+          xcodebuild -version
+          xcodebuild -list -workspace SmartTube.xcworkspace
+      - name: Build unsigned IPA
+        script: |
+          set -ex
+          SCHEME=$(xcodebuild -list -json -workspace SmartTube.xcworkspace | python3 -c "import sys,json; s=json.load(sys.stdin).get('workspace',{}).get('schemes',[]); print('SmartTubeApp' if 'SmartTubeApp' in s else next((x for x in s if 'SmartTube' in x and 'Test' not in x), s[0] if s else 'SmartTubeApp'))")
+          echo "Using scheme: $SCHEME"
+          xcodebuild -workspace SmartTube.xcworkspace -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          echo "App path: $APP_PATH"
+          test -n "$APP_PATH"
+          rm -rf Payload SmartTube.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r SmartTube.ipa Payload
+          ls -lh SmartTube.ipa
+    artifacts:
+      - SmartTube.ipa
