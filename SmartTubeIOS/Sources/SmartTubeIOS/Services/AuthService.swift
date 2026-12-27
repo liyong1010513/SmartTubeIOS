@@ -204,7 +204,7 @@ public final class AuthService {
     }
 
     /// Call when the app returns to the foreground while a sign-in is in progress.
-    public func handleForeground() {
+    public func handleForeground() {        // Never cancel an in-flight token poll: cancelling can consume the        // device_code server-side, then the restarted poll fails invalid_grant.        guard pollTask == nil else { return }
         guard !isSignedIn, accessToken == nil else { return }
         guard let pending = pendingActivation, pending.expiresAt > Date() else { return }
         guard let deviceCode = currentDeviceCode, let creds = currentCreds else { return }
