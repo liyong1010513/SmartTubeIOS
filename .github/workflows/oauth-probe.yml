@@ -5,37 +5,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Probe device flow variants
+      - name: Probe scraped credentials
         run: |
           python3 - <<'PY'
           import re, json, urllib.request, urllib.parse, urllib.error
           src=open('SmartTubeIOS/Sources/SmartTubeIOSCore/YouTubeClientCredentials.swift').read()
-          cid=re.search(r'clientId: "([^"]+)"',src).group(1)
-          sec=re.search(r'clientSecret: "([^"]+)"',src).group(1)
-          scope='http://gdata.youtube.com https://www.googleapis.com/auth/youtube-paid-content https://www.googleapis.com/auth/youtube'
+          fcid=re.search(r'clientId: "([^"]+)"',src).group(1)
+          fsec=re.search(r'clientSecret: "([^"]+)"',src).group(1)
+          ua='Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebkit/538.1 (KHTML, like Gecko) SamsungBrowser/1.1 TV Safari/538.1'
+          def get(url):
+              req=urllib.request.Request(url,headers={'User-Agent':ua})
+              with urllib.request.urlopen(req) as r: return r.read().decode('utf-8','ignore')
+          html=get('https://www.youtube.com/tv')
+          print('tv html len',len(html))
+          m=re.search(r'"(?:jsUrl|PLAYER_JS_URL)"\s*:\s*"([^"]+\.js)"',html) or re.search(r'"(https?://[^"]*base\.js)"',html)
+          print('js url found',bool(m))
+          js=get(m.group(1).replace('\\/','/')) if m else ''
+          print('js len',len(js))
+          pat=r'clientId:"([\w-]+\.apps\.googleusercontent\.com)",[\w:"$]+,clientSecret:"(\w+)"'
+          pairs=re.findall(pat,js)
+          print('pairs',len(pairs))
+          for i,(cid,sec) in enumerate(pairs[:5]):
+              print(i,'id_eq_fallback',cid==fcid,'sec_eq_fallback',sec==fsec,'id_prefix',cid[:13],'sec_len',len(sec))
           def post(url,data):
-              req=urllib.request.Request(url,data=urllib.parse.urlencode(data).encode(),headers={'Content-Type':'application/x-www-form-urlencoded'})
+              req=urllib.request.Request(url,data=urllib.parse.urlencode(data).encode(),headers={'Content-Type':'application/x-www-form-urlencoded','User-Agent':ua})
               try:
                   with urllib.request.urlopen(req) as r: return r.status,json.loads(r.read() or b'{}')
               except urllib.error.HTTPError as e:
                   try: return e.code,json.loads(e.read() or b'{}')
                   except Exception: return e.code,{}
-          def show(label,st,body):
-              keys={k:body.get(k) for k in ('error','error_description','interval','expires_in','verification_url','verification_uri') if k in body}
-              print(label,st,keys,'has_device_code',bool(body.get('device_code')),'has_user_code',bool(body.get('user_code')))
-          for name,dev_url,tok_url,mode in [
-            ('googleapis-legacy','https://oauth2.googleapis.com/device/code','https://oauth2.googleapis.com/token','legacy'),
-            ('googleapis-standard','https://oauth2.googleapis.com/device/code','https://oauth2.googleapis.com/token','standard'),
-            ('youtube-legacy','https://www.youtube.com/o/oauth2/device/code','https://www.youtube.com/o/oauth2/token','legacy'),
-          ]:
-              st,body=post(dev_url,{'client_id':cid,'client_secret':sec,'scope':scope})
-              show(name+' device',st,body)
-              dc=body.get('device_code')
-              if not dc: continue
-              if mode=='legacy':
-                  data={'code':dc,'client_id':cid,'client_secret':sec,'grant_type':'http://oauth.net/grant_type/device/1.0'}
-              else:
-                  data={'device_code':dc,'client_id':cid,'client_secret':sec,'grant_type':'urn:ietf:params:oauth:grant-type:device_code'}
-              st,body=post(tok_url,data)
-              show(name+' token',st,body)
+          scope='http://gdata.youtube.com https://www.googleapis.com/auth/youtube-paid-content https://www.googleapis.com/auth/youtube'
+          for i,(cid,sec) in enumerate(pairs[:3]):
+              st,body=post('https://oauth2.googleapis.com/device/code',{'client_id':cid,'client_secret':sec,'scope':scope})
+              dc=body.get('device_code','')
+              print(i,'device',st,body.get('error'),body.get('error_description'),'dc_special',sorted(set(c for c in dc if not c.isalnum())))
+              if dc:
+                  st,body=post('https://oauth2.googleapis.com/token',{'code':dc,'client_id':cid,'client_secret':sec,'grant_type':'http://oauth.net/grant_type/device/1.0'})
+                  print(i,'token-legacy',st,body.get('error'),body.get('error_description'))
           PY
