@@ -30,7 +30,7 @@ extension AuthService {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
             let deviceCode = json["device_code"] as? String,
             let userCode = json["user_code"] as? String,
-            let verURL = json["verification_url"] as? String,
+            let verURL = (json["verification_url"] as? String) ?? (json["verification_uri"] as? String),
             let expiresIn = json["expires_in"] as? Int
         else { throw AuthError.deviceCodeRequestFailed }
 
@@ -99,10 +99,10 @@ extension AuthService {
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = formEncode([
-            "code": deviceCode,
+            "device_code": deviceCode,
             "client_id": creds.clientId,
             "client_secret": creds.clientSecret,
-            "grant_type": "http://oauth.net/grant_type/device/1.0",
+            "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
         ])
 
         let (data, response) = try await URLSession.shared.data(for: req)
