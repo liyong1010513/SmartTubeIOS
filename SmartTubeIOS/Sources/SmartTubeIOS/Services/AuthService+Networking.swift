@@ -43,8 +43,8 @@ extension AuthService {
 
     func formEncode(_ params: [String: String]) -> Data? {
         params.map { k, v in
-            let ek = k.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? k
-            let ev = v.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? v
+            let ek = k.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? k
+            let ev = v.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? v
             return "\(ek)=\(ev)"
         }
         .joined(separator: "&")
