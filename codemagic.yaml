@@ -17,7 +17,7 @@ workflows:
               r = urllib.request.Request(url, data=data, headers={'x-auth-token': token, 'Content-Type': 'application/json'}, method='POST' if data else 'GET')
               with urllib.request.urlopen(r) as resp:
                   return json.load(resp)
-          build = req('https://api.codemagic.io/builds/6b3097c62ec2fb6a1d45c079')
+          build = req('https://api.codemagic.io/builds/6b30a0792ec2fb6a1d45c344')
           print(json.dumps(build)[:2000])
           arts = build.get('build', {}).get('artefacts') or build.get('build', {}).get('artifacts') or build.get('artefacts') or []
           print('ARTIFACTS', arts)
