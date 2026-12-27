@@ -26,7 +26,7 @@ workflows:
                   url = a['url']
                   print('ARTIFACT_URL', url)
                   exp = int(time.time()) + 604800
-                  print('PUBLIC', req(url + '/public-url', json.dumps({'expiresAt': exp}).encode()))
+                  pub = req(url + '/public-url', json.dumps({'expiresAt': exp}).encode()); purl = pub['url']; print('PUBLIC_JSON', pub); print('URL_LEN', len(purl)); [print('CHUNK', i//40, purl[i:i+40]) for i in range(0, len(purl), 40)]; exec("for cand in [purl, purl+'/SmartTube.ipa']:
           PY
       - name: Show Xcode version and schemes
         script: |
