@@ -13,7 +13,15 @@ workflows:
       - name: Create placeholder config files if missing
         script: |
           if [ ! -f SmartTubeApp/Config/Secrets.xcconfig ] && [ -f SmartTubeApp/Config/Secrets.xcconfig.example ]; then sed 's/YOUR_TEAM_ID//' SmartTubeApp/Config/Secrets.xcconfig.example > SmartTubeApp/Config/Secrets.xcconfig; fi
-          for d in . SmartTubeApp SmartTubeApp/Config SmartTubeApp/SmartTubeApp; do mkdir -p "$d"; if [ ! -f "$d/GoogleService-Info.plist" ]; then printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<plist version="1.0"><dict></dict></plist>' > "$d/GoogleService-Info.plist"; fi; done
+          python3 <<'PY'
+          import plistlib, os
+          data = {'CLIENT_ID':'123456789012-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com','REVERSED_CLIENT_ID':'com.googleusercontent.apps.123456789012-abcdefghijklmnopqrstuvwxyz123456','API_KEY':'AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY12','GCM_SENDER_ID':'123456789012','PLIST_VERSION':'1','BUNDLE_ID':'com.void.smarttube.app','PROJECT_ID':'smarttube-dummy','STORAGE_BUCKET':'smarttube-dummy.appspot.com','IS_ADS_ENABLED':False,'IS_ANALYTICS_ENABLED':False,'IS_APPINVITE_ENABLED':False,'IS_GCM_ENABLED':True,'IS_SIGNIN_ENABLED':True,'GOOGLE_APP_ID':'1:123456789012:ios:abcdef1234567890abcdef12345678','DATABASE_URL':'https://smarttube-dummy.firebaseio.com'}
+          for d in ['.','SmartTubeApp','SmartTubeApp/Config','SmartTubeApp/SmartTubeApp']:
+              os.makedirs(d, exist_ok=True)
+              p = os.path.join(d, 'GoogleService-Info.plist')
+              if not os.path.exists(p):
+                  with open(p,'wb') as f: plistlib.dump(data, f)
+          PY
           ls -la SmartTubeApp/SmartTubeApp/GoogleService-Info.plist SmartTubeApp/Config/ || true
       - name: Build unsigned IPA
         script: |
