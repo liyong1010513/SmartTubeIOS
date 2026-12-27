@@ -10,10 +10,24 @@ workflows:
     scripts:
       - name: Get public download URL for previous IPA artifact
         script: |
-          EXP=$(( $(date +%s) + 604800 ))
-          echo "expiresAt=$EXP"
-          curl -s -X POST -H "Content-Type: application/json" -H "x-auth-token: $CM_API_TOKEN" -d "{\"expiresAt\":$EXP}" "https://api.codemagic.io/artifacts/e5c31dcd-6a3e-41b4-a07a-76aeae7c8a6d/6b3082ad2ec2fb6a1d45b9a5/SmartTube.ipa/public-url"
-          echo
+          python3 <<'PY'
+          import os, json, time, urllib.request
+          token = os.environ['CM_API_TOKEN']
+          def req(url, data=None):
+              r = urllib.request.Request(url, data=data, headers={'x-auth-token': token, 'Content-Type': 'application/json'}, method='POST' if data else 'GET')
+              with urllib.request.urlopen(r) as resp:
+                  return json.load(resp)
+          build = req('https://api.codemagic.io/builds/6b3082ad2ec2fb6a1d45b9a5')
+          print(json.dumps(build)[:2000])
+          arts = build.get('build', {}).get('artefacts') or build.get('build', {}).get('artifacts') or build.get('artefacts') or []
+          print('ARTIFACTS', arts)
+          for a in arts:
+              if a.get('name') == 'SmartTube.ipa':
+                  url = a['url']
+                  print('ARTIFACT_URL', url)
+                  exp = int(time.time()) + 604800
+                  print('PUBLIC', req(url + '/public-url', json.dumps({'expiresAt': exp}).encode()))
+          PY
       - name: Show Xcode version and schemes
         script: |
           xcodebuild -version
@@ -34,7 +48,6 @@ workflows:
         script: |
           set -ex
           SCHEME=$(xcodebuild -list -json -workspace SmartTube.xcworkspace | python3 -c "import sys,json; s=json.load(sys.stdin).get('workspace',{}).get('schemes',[]); print('SmartTubeApp' if 'SmartTubeApp' in s else next((x for x in s if 'SmartTube' in x and 'Test' not in x), s[0] if s else 'SmartTubeApp'))")
-          echo "Using scheme: $SCHEME"
           xcodebuild -workspace SmartTube.xcworkspace -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build
           APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
           test -n "$APP_PATH"
