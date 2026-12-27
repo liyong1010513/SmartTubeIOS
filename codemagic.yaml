@@ -10,6 +10,11 @@ workflows:
         script: |
           xcodebuild -version
           xcodebuild -list -workspace SmartTube.xcworkspace
+      - name: Create placeholder config files if missing
+        script: |
+          if [ ! -f SmartTubeApp/Config/Secrets.xcconfig ] && [ -f SmartTubeApp/Config/Secrets.xcconfig.example ]; then sed 's/YOUR_TEAM_ID//' SmartTubeApp/Config/Secrets.xcconfig.example > SmartTubeApp/Config/Secrets.xcconfig; fi
+          for d in . SmartTubeApp SmartTubeApp/Config; do if [ ! -f "$d/GoogleService-Info.plist" ]; then printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<plist version="1.0"><dict></dict></plist>' > "$d/GoogleService-Info.plist"; fi; done
+          ls -la SmartTubeApp/Config/ || true
       - name: Build unsigned IPA
         script: |
           set -ex
