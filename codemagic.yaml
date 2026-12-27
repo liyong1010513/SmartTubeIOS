@@ -37,5 +37,15 @@ workflows:
           cp -R "$APP_PATH" Payload/
           zip -r SmartTube.ipa Payload
           ls -lh SmartTube.ipa
+      - name: Push IPA to codemagic-ipa branch
+        script: |
+          git config user.email "codemagic@local"
+          git config user.name "Codemagic"
+          cp SmartTube.ipa /tmp/SmartTube.ipa
+          git checkout -B codemagic-ipa
+          cp /tmp/SmartTube.ipa SmartTube.ipa
+          git add -f SmartTube.ipa
+          git commit -m "Add unsigned SmartTube.ipa from Codemagic build $CM_BUILD_ID" || echo "nothing to commit"
+          git push origin codemagic-ipa --force || echo "PUSH_FAILED"
     artifacts:
       - SmartTube.ipa
