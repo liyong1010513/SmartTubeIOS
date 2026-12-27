@@ -10,9 +10,9 @@ workflows:
     scripts:
       - name: Get public download URL for previous IPA artifact
         script: |
-          EXP=$(date -u -v+7d +%Y-%m-%dT%H:%M:%SZ)
+          EXP=$(( $(date +%s) + 604800 ))
           echo "expiresAt=$EXP"
-          curl -s -X POST -H "Content-Type: application/json" -H "x-auth-token: $CM_API_TOKEN" -d "{\"expiresAt\":\"$EXP\"}" "https://api.codemagic.io/artifacts/e5c31dcd-6a3e-41b4-a07a-76aeae7c8a6d/6b3082ad2ec2fb6a1d45b9a5/SmartTube.ipa/public-url"
+          curl -s -X POST -H "Content-Type: application/json" -H "x-auth-token: $CM_API_TOKEN" -d "{\"expiresAt\":$EXP}" "https://api.codemagic.io/artifacts/e5c31dcd-6a3e-41b4-a07a-76aeae7c8a6d/6b3082ad2ec2fb6a1d45b9a5/SmartTube.ipa/public-url"
           echo
       - name: Show Xcode version and schemes
         script: |
