@@ -1,0 +1,41 @@
+name: OAuth probe
+on: [workflow_dispatch]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe device flow variants
+        run: |
+          python3 - <<'PY'
+          import re, json, urllib.request, urllib.parse, urllib.error
+          src=open('SmartTubeIOS/Sources/SmartTubeIOSCore/YouTubeClientCredentials.swift').read()
+          cid=re.search(r'clientId: "([^"]+)"',src).group(1)
+          sec=re.search(r'clientSecret: "([^"]+)"',src).group(1)
+          scope='http://gdata.youtube.com https://www.googleapis.com/auth/youtube-paid-content https://www.googleapis.com/auth/youtube'
+          def post(url,data):
+              req=urllib.request.Request(url,data=urllib.parse.urlencode(data).encode(),headers={'Content-Type':'application/x-www-form-urlencoded'})
+              try:
+                  with urllib.request.urlopen(req) as r: return r.status,json.loads(r.read() or b'{}')
+              except urllib.error.HTTPError as e:
+                  try: return e.code,json.loads(e.read() or b'{}')
+                  except Exception: return e.code,{}
+          def show(label,st,body):
+              keys={k:body.get(k) for k in ('error','error_description','interval','expires_in','verification_url','verification_uri') if k in body}
+              print(label,st,keys,'has_device_code',bool(body.get('device_code')),'has_user_code',bool(body.get('user_code')))
+          for name,dev_url,tok_url,mode in [
+            ('googleapis-legacy','https://oauth2.googleapis.com/device/code','https://oauth2.googleapis.com/token','legacy'),
+            ('googleapis-standard','https://oauth2.googleapis.com/device/code','https://oauth2.googleapis.com/token','standard'),
+            ('youtube-legacy','https://www.youtube.com/o/oauth2/device/code','https://www.youtube.com/o/oauth2/token','legacy'),
+          ]:
+              st,body=post(dev_url,{'client_id':cid,'client_secret':sec,'scope':scope})
+              show(name+' device',st,body)
+              dc=body.get('device_code')
+              if not dc: continue
+              if mode=='legacy':
+                  data={'code':dc,'client_id':cid,'client_secret':sec,'grant_type':'http://oauth.net/grant_type/device/1.0'}
+              else:
+                  data={'device_code':dc,'client_id':cid,'client_secret':sec,'grant_type':'urn:ietf:params:oauth:grant-type:device_code'}
+              st,body=post(tok_url,data)
+              show(name+' token',st,body)
+          PY
