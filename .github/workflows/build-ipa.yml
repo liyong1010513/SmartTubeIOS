@@ -5,10 +5,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
+        replica: [1, 2, 3]
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode 26.6
+        run: |
+          ls /Applications | grep -i xcode || true
+          sudo xcode-select -s /Applications/Xcode_26.6.app || sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
       - name: Placeholder configs
         run: |
           cp -n SmartTubeApp/Config/Secrets.example.xcconfig SmartTubeApp/Config/Secrets.xcconfig || true
@@ -27,5 +32,5 @@ jobs:
           ls -lh SmartTube.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartTube-ipa-${{ matrix.os }}
+          name: SmartTube-ipa-${{ matrix.replica }}
           path: SmartTube.ipa
