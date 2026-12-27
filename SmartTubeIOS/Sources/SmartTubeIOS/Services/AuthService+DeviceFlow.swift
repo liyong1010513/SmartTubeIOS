@@ -64,7 +64,7 @@ extension AuthService {
             do {
                 try await exchangeDeviceCode(deviceCode: deviceCode, creds: creds)
                 authLog.notice("✅ Token exchanged — fetching user info")
-                try await fetchUserInfo()
+                try? await fetchUserInfo() // best-effort: tokens already exchanged, do not block sign-in
                 authLog.notice("✅ Signed in as \(self.accountName ?? "unknown")")
                 // Fetch YouTube.com SAPISID cookie for WEB_CREATOR SAPISIDHASH auth.
                 // Best-effort: runs in background, failure doesn't block sign-in.

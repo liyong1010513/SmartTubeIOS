@@ -142,6 +142,14 @@ public final class AuthService {
             authLog.notice("beginSignIn() — already in progress, ignoring duplicate call")
             return
         }
+        // Returning from the browser after entering the device code
+        // re-appears this screen; do not cancel the in-flight poll or
+        // clear the pending activation, or the authorized device code
+        // is never exchanged and the UI sticks on 'Connecting to Google'.
+        if pendingActivation != nil, pollTask != nil {
+            handleForeground()
+            return
+        }
         isSigningIn = true
         defer { isSigningIn = false }
         pollTask?.cancel()
